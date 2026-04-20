@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project 4: Generative Models: VAE and GANs</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            line-height: 1.6;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #34495e;
+            margin-top: 30px;
+            border-left: 4px solid #3498db;
+            padding-left: 15px;
+        }
+        h3 {
+            color: #555;
+            margin-top: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #3498db;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .figure {
+            margin: 30px 0;
+            text-align: center;
+        }
+        .figure img {
+            max-width: 100%;
+            border: 1px solid #ddd;
+            padding: 5px;
+            background: white;
+        }
+        .figure-caption {
+            margin-top: 10px;
+            font-style: italic;
+            color: #666;
+        }
+        .observation {
+            background: #e8f4f8;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Consolas', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Project 4: Generative Models: VAE and GANs</h1>
+        <p><strong>Student:</strong> Brodie Gilbert</p>
+        <p><strong>Course:</strong> Csci 492 Special Topics: Deep Learning</p>
+        <p><strong>Date:</strong> April 20, 2026</p>
+
+        <h2>Introduction</h2>
+        <p>Generative models are a class of machine learning models that learn to create new data samples similar to their training data. Unlike discriminative models that classify or predict, generative models learn the underlying distribution of the data itself. This project explores fundamental types of generative models: Autoencoders, Variational Autoencoders (VAEs), and Generative Adversarial Networks (GANs).</p>
+
+        <p>In Part 1, I implement both basic autoencoders and variational autoencoders on the MNIST handwritten digit dataset. The autoencoder learns to compress images into a lower-dimensional representation and reconstruct them, while the VAE extends this by learning a structured probabilistic latent space that enables sampling of new images. In Part 2, I implement a Deep Convolutional GAN (DCGAN) on the Pokemon dataset and conduct a controlled experiment comparing Leaky ReLU versus Standard ReLU activation functions.</p>
+
+        <p>The MNIST dataset consists of 60,000 grayscale 28×28 images of handwritten digits (0-9), providing a well-understood benchmark for testing generative models. The Pokemon dataset contains 1,482 RGB 64×64 images of Pokemon characters, presenting a more complex generation task with varied colors, shapes, and features. All models were trained using GPU acceleration to enable efficient experimentation across multiple architectures and hyperparameters.</p>
+
+        <h2>1. Part 1: Variational Autoencoder</h2>
+
+        <h3>Task 1: Implement and Analyze a Basic Autoencoder</h3>
+        <p>I implemented a basic autoencoder using a fully connected neural network architecture trained on the MNIST dataset. The autoencoder consists of two main components: an encoder that compresses the 784-dimensional input (28×28 flattened image) into a lower-dimensional latent representation, and a decoder that reconstructs the original image from this compressed representation. The encoder uses two hidden layers (784 → 512 → 256 → latent_dim) with ReLU activation, while the decoder mirrors this structure (latent_dim → 256 → 512 → 784) with a sigmoid output to produce pixel values in the range [0, 1].</p>
+
+        <p>To understand the trade-off between compression and reconstruction quality, I trained three versions of the autoencoder with different latent dimensionalities: 2, 8, and 32 hidden units. All models were trained for 20 epochs using the Adam optimizer (learning rate 0.001) with binary cross-entropy loss. I used random seed 42 for reproducibility.</p>
+
+        <p><strong>Latent Dimensions Tested:</strong> 2, 8, and 32 hidden units</p>
+
+        <div class="figure">
+            <img src="images/reconstruction_Autoencoder_dim2_run2.png" alt="AE dim=2">
+            <p class="figure-caption"><strong>Figure 1:</strong> Autoencoder reconstructions with latent dimension 2.</p>
+        </div>
+
+        <div class="figure">
+            <img src="images/reconstruction_Autoencoder_dim8_run2.png" alt="AE dim=8">
+            <p class="figure-caption"><strong>Figure 2:</strong> Autoencoder reconstructions with latent dimension 8.</p>
+        </div>
+
+        <div class="figure">
+            <img src="images/reconstruction_Autoencoder_dim32_run2.png" alt="AE dim=32">
+            <p class="figure-caption"><strong>Figure 3:</strong> Autoencoder reconstructions with latent dimension 32.</p>
+        </div>
+
+        <p><strong>Effect of Latent Dimensionality on Reconstruction:</strong></p>
+        <p>As shown in Figures 1-3, increasing the dimensionality improves reconstruction quality. The first figure has a score of 130.59 and produces blurry reconstructions with significant information loss, making a 4 look like a 9 or 5 look like a 9. Figure 2 reduces the loss to 82.97 and produces more clearer reconstructions where digits are more clear but the more difficult numbers like 5 are showing a blob of a number. Most of the other numbers look pretty good and know what they are. At 32 dimensions, the loss decreases to 61.01 and reconstructions are sharp in details and are comparable to the original images.</p>
+
+        <p>This shows how the different larger dimensions provide greater reconstruction quality, while smaller dimensions lose information. The most improvement from 2 to 8 suggests that 8 would be the lowest dimensionality for the best results. I would say something closer to 32 would be ideal but depending on how much time and data we want to be using.</p>
+
+        <p><strong>Sampling from Learned Latent Space:</strong></p>
+        <p>After training the autoencoders, I tested whether they could generate new digits by sampling random vectors from a standard normal distribution N(0,1) and passing them through the decoder.</p>
+
+        <div class="figure">
+            <img src="images/samples_comparison_Autoencoder_dim8.png" alt="AE sampling">
+            <p class="figure-caption"><strong>Figure 4:</strong> Sampling experiment with autoencoder (latent dim=8). Top row shows random sampling from N(0,1), middle row shows sampling from learned distribution, bottom row shows actual test reconstructions.</p>
+        </div>
+
+        <p>The autoencoder completely fails to generate meaningful digits when sampling from N(0,1). Despite achieving good reconstruction performance (loss = 82.97), random samples produce only unrecognizable noise not looking like the given images. Even sampling from an estimated learned distribution produces poor results. This failure reveals a fundamental limitation of standard autoencoders. The autoencoder is trained only to reconstruct images, so it creates whatever arrangement works best for that task without any structure. There is no constraint forcing the encoder to map inputs to any particular distribution like N(0,1). The code did not align with the standard normal distribution. When we sample from N(0,1), these random points fall into regions where the decoder was never trained, causing the data to be harder to read. This experiment shows why VAEs are needed: regular autoencoders work well for reconstruction but cannot generate new images.</p>
+
+        <h3>Task 2: Implement Variational Autoencoder (VAE)</h3>
+        <p>The Variational Autoencoder or VAE creates new synthetic data by learning the underlying structure of input data to make probabilities based on that data. The VAE architecture consists of an encoder, decoder, and reparameterization module. Unlike the basic autoencoder, the VAE encoder outputs two vectors: a mean vector (μ) and a log-variance vector (log σ²) that parameterize a Gaussian distribution in the latent space.</p>
+
+        <p>The reparameterization trick computes z = μ + σ ⊙ ε, where ε ~ N(0,1) is random noise and σ = exp(0.5 × log σ²). This allows gradients to flow through the sampling process during backpropagation, which would otherwise be non-differentiable.</p>
+
+        <p>The VAE loss function combines two components: binary cross-entropy (BCE) for reconstruction quality and Kullback-Leibler (KL) divergence for regularization. The KL divergence term KLD = -0.5 × Σ(1 + log σ² - μ² - σ²) measures how far the learned latent distribution q(z|x) deviates from the prior distribution p(z) = N(0,1). This regularization forces the encoder to map inputs to a standard normal distribution, ensuring that random samples from N(0,1) will decode to meaningful outputs. I trained the VAE for 20 epochs with a dimension 2 using the same optimizer configuration as the basic autoencoder.</p>
+
+        <div class="figure">
+            <img src="images/reconstruction_VAE_dim2_run2.png" alt="VAE reconstructions">
+            <p class="figure-caption"><strong>Figure 5:</strong> VAE reconstructions with latent dimension 2. Final loss: 140.72.</p>
+        </div>
+
+        <p><strong>Sampling from VAE Latent Space:</strong></p>
+        <p>After training, I tested the VAE's generation by sampling random vectors from N(0,1) and passing them through the decoder. Unlike the basic autoencoder which produced only noise, the VAE successfully generates decently slightly burry but easily readable numbers.</p>
+
+        <div class="figure">
+            <img src="images/samples_VAE_run2.png" alt="VAE samples">
+            <p class="figure-caption"><strong>Figure 6:</strong> Random samples generated by the VAE from N(0,1). Each digit is clearly recognizable.</p>
+        </div>
+
+        <p><strong>Comparison: Basic Autoencoder vs VAE:</strong></p>
+        <p>Comparing Figures 4 and 6 reveals a major difference in generative capacity of the different models. The basic autoencoder with latent dimension 8 had a lower reconstruction loss (82.97) than the VAE with dimension 2 (140.72), and had worse image quality and the letters were almost unreadable sampling from N(0,1). In contrast, the VAE produces clearer numbers despite its higher loss. This demonstrates that reconstruction loss alone is an inadequate metric for evaluating generative models. The VAE's higher loss is not a deficiency but the price of enforcing a structured latent space through KL divergence, which is what enables generation.</p>
+
+        <p><strong>VAE Latent Space Visualization:</strong></p>
+        <p>To understand how the VAE organizes information in its 2D latent space, I created visualizations by generating a grid of points over different ranges and decoding each point. The range [-1.0, 1.0] corresponds to approximately ±1 standard deviation from the mean of N(0,1), while [-5.0, 5.0] extends to the tails of the distribution.</p>
+
+        <div class="figure">
+            <img src="images/latent_space_VAE_range_-1.0_to_1.0_run2.png" alt="VAE latent space [-1, 1]">
+            <p class="figure-caption"><strong>Figure 7:</strong> VAE latent space visualization (range: -1.0 to 1.0). Core region containing most of the probability mass.</p>
+        </div>
+
+        <div class="figure">
+            <img src="images/latent_space_VAE_range_-5.0_to_5.0_run2.png" alt="VAE latent space [-5, 5]">
+            <p class="figure-caption"><strong>Figure 8:</strong> VAE latent space visualization (range: -5.0 to 5.0). Extended view showing distribution tails.</p>
+        </div>
+
+        <p><strong>Discussion:</strong></p>
+        <p>Looking at the latent space visualizations, I can see how the VAE organizes the digits. Similar digits are grouped together in their own areas - like all the 1s in one spot and all the 7s nearby. Between these clusters, the decoder creates morphed combinations of digits instead of just random noise, which shows the space is smooth and connected.</p>
+
+        <p>Comparing Figures 7 and 8, the center region [-1, 1] has the clearest and best-looking digits. The extended range [-5, 5] shows the digits getting messier and harder to read at the edges. This makes sense because most of the training data falls in that center region, so that's where the decoder learned the most. The far edges don't have much training data, so the decoder doesn't know those areas as well. This is why sampling from N(0,1) works.</p>
+
+        <h2>2. Part 2: Deep Convolutional GAN</h2>
+
+        <h3>Task 1: Implement DCGAN with Leaky ReLU</h3>
+        <p>For Part 2, I implemented a Deep Convolutional GAN on the Pokemon dataset. The DCGAN uses a generator that takes a 100 dimensional vector and creates a 64×64 RGB Pokemon image. The discriminator does the opposite, it takes the image and downsamples it through regular convolutions to classify whether it's real or fake.</p>
+
+        <p>The generator architecture goes: 100 → 512×4×4 → 256×8×8 → 128×16×16 → 64×32×32 → 3×64×64, using batch normalization and ReLU activation. The discriminator mirrors this: 3×64×64 → 64×32×32 → 128×16×16 → 256×8×8 → 512×4×4 → 1, using batch normalization and Leaky ReLU with a slope of 0.2. I trained this for 100 epochs on the Pokemon dataset (1,482 images) using Adam optimizer with a learning rate of 0.0002 and binary cross-entropy loss.</p>
+
+        <div class="figure">
+            <img src="images/DCGAN_LeakyReLU_epoch_100.png" alt="DCGAN success">
+            <p class="figure-caption"><strong>Figure 9:</strong> Generated Pokemon at epoch 100 using Leaky ReLU.</p>
+        </div>
+
+        <div class="figure">
+            <img src="images/losses_DCGAN_LeakyReLU.png" alt="DCGAN losses">
+            <p class="figure-caption"><strong>Figure 10:</strong> Training loss curves for DCGAN with Leaky ReLU.</p>
+        </div>
+
+        <p>Looking at Figure 9, the DCGAN successfully generates Pokemon-like shapes and some resemblance to actual Pokemon like alcremie at the bottom right. Figure 10 shows the loss curves leveling out but staying balanced around 1.0-2.0, which allows the discriminator and generator to learn properly.</p>
+
+        <h3>Task 2: Comparison Experiment - Leaky ReLU vs Standard ReLU</h3>
+        <p>To see how important the activation function is, I ran the exact same experiment but changed the discriminator's Leaky ReLU to Standard ReLU. We can tell a huge difference in data. The data is very distorted and is not very clear at least with the leaky ReLU you can tell that there are some that are pokemonish shape unlike the standardReLU.</p>
+
+        <div class="figure">
+            <img src="images/DCGAN_StandardReLU_epoch_100.png" alt="Standard ReLU failure">
+            <p class="figure-caption"><strong>Figure 11:</strong> Generated images at epoch 100 using Standard ReLU - complete failure.</p>
+        </div>
+
+        <div class="figure">
+            <img src="images/losses_DCGAN_StandardReLU.png" alt="Standard ReLU collapse">
+            <p class="figure-caption"><strong>Figure 12:</strong> Loss curves for Standard ReLU showing training collapse.</p>
+        </div>
+
+        <p>The results are dramatic. Figure 11 shows the Standard ReLU version did not create recognizable pokemon after 100 epochs of training. Figure 12 shows that the discriminator loss drops to basically zero while the generator loss goes over 10. This model did not do what was expected and did not train very well on the data.</p>
+
+        <p>This happens because of the "dying ReLU" problem. Standard ReLU outputs zero for any negative input and has zero gradient in that region. When the discriminator strongly rejects fake images, it outputs large negative values before the final layer. These negative values cause ReLU neurons to output zero with no gradient. Once neurons "die" like this, they stop contributing to training. The discriminator gets better at rejecting, which creates more dead neurons, which makes the generator receive even weaker gradients. It's a death spiral that completely breaks training.</p>
+
+        <p>Leaky ReLU fixes this by using a small slope (0.2) for negative inputs instead of just outputting zero. This means gradients can still flow even when the discriminator is confident. The discriminator can still learn to distinguish real from fake, but the generator keeps getting useful feedback throughout training. This small change makes the difference between complete failure and successful generation.</p>
+
+        <hr>
+        <p style="text-align: center; color: #7f8c8d; font-size: 0.9em;">
+            Project 4: Generative Models | MNIST and Pokemon datasets
+        </p>
+    </div>
+</body>
+</html>
